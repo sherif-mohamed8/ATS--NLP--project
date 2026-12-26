@@ -1,126 +1,126 @@
-# ATS (Applicant Tracking System) - NLP Project
+# ATS Resume Analyzer
 
-## Overview
+![Python](https://img.shields.io/badge/Python-3670A0?style=flat-square&logo=python&logoColor=ffdd54)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
+![YOLO11](https://img.shields.io/badge/YOLO11-111F68?style=flat-square)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white)
 
-This project is an Applicant Tracking System (ATS) that uses Natural Language Processing (NLP) and Computer Vision techniques to analyze resumes. It can predict job categories based on resume content and match resumes against specific job domains by checking for relevant keywords.
-![Project Flow](img/NLP%20-%20Task.jpg)
+An applicant tracking system that reads resumes as PDFs or images, finds their sections, extracts the text, predicts the best-fitting job category, and scores the resume against the keywords of a chosen field.
 
-## Project Team
-
-This project was developed by:
-- **Osama Abo-Bakr**
-- **Ahmed Nos7y**
-- **Abdullah Abas**
-- **Yousef Hossam**
-- **Sherif**
+![Project flow](img/NLP%20-%20Task.jpg)
 
 ## Features
 
-- **Resume Parsing**: Extracts text from PDF and image-based resumes using OCR
-- **Job Category Prediction**: Predicts the most suitable job category from 25 predefined classes
-- **Keyword Matching**: Checks resumes for domain-specific keywords and provides a matching percentage
-- **Section Detection**: Identifies different sections in resumes (e.g., education, experience)
-- **API Endpoints**: Provides RESTful APIs for easy integration
+- **PDF and image resumes:** PDF pages are converted to images, so scanned files work too
+- **Section detection:** a fine-tuned YOLO11 model finds the sections of a resume
+- **Text extraction:** Florence-2 OCR reads each section
+- **Job category prediction:** classifies a resume into one of 25 categories
+- **Keyword matching:** lists found and missing keywords for a field, with a match percentage
+- **Two interfaces:** a Streamlit app and a FastAPI REST API
 
-## Installation
+## How it works
 
-1. Clone the repository:
-   ```bash
-   git clone <repository-url>
-   cd <repository-folder>
-   ```
-
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-## Usage
-
-### Running the API
-
-Start the FastAPI server:
-```bash
-uvicorn main:app --reload
+```mermaid
+flowchart LR
+    A[PDF or image] --> B[Page images]
+    B --> C[YOLO11<br/>section detection]
+    C --> D[Florence-2 OCR]
+    D --> E[Text cleaning]
+    E --> F[TF-IDF + KNN<br/>job category]
+    E --> G[Keyword matching<br/>match percentage]
 ```
 
-### Running the Frontend
+## Model performance
 
-Start Streamlit GUI:
+| Model | Task | Result |
+|---|---|---|
+| One-vs-rest KNN on TF-IDF | Job category, 25 classes | 82% test accuracy, 89% on training data |
+| YOLO11s, 50 epochs | Section detection | mAP50 0.68, precision 0.72, recall 0.65 |
+
+Figures come from the saved outputs of the notebooks in `models/`.
+
+## Getting started
+
+Requires Python 3.11 or later and an internet connection, because OCR runs through the [VisionAgent](https://github.com/landing-ai/vision-agent) service.
+
+```bash
+git clone https://github.com/sherif-mohamed8/ATS--NLP--project.git
+cd ATS--NLP--project
+pip install -r requirements.txt scikit-learn
+```
+
+**Streamlit app** at `http://localhost:8501`:
+
 ```bash
 streamlit run gui.py
 ```
 
-The API will be available at `http://127.0.0.1:8000`
+**REST API** at `http://127.0.0.1:8000`, with interactive docs at `/docs`:
 
-### API Endpoints
+```bash
+uvicorn main:app --reload
+```
 
-1. **Job Prediction**:
-   ```bash
-   curl -X 'POST' \
-     'http://127.0.0.1:8000/predict' \
-     -H 'accept: application/json' \
-     -H 'Content-Type: multipart/form-data' \
-     -F 'files_data=@your_resume.pdf;type=application/pdf'
-   ```
+> Resume images are sent to an external OCR service. Only process resumes you have permission to use.
 
-2. **Keyword Matching**:
-   ```bash
-   curl -X 'POST' \
-     'http://127.0.0.1:8000/match?keyword=Data%20Science' \
-     -H 'accept: application/json' \
-     -H 'Content-Type: multipart/form-data' \
-     -F 'files_data=@your_resume.pdf;type=application/pdf'
-   ```
+## API
 
-### Supported Job Categories
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/predict` | Predicts the job category of each uploaded resume |
+| `POST` | `/match?keyword=<field>` | Scores each resume against a field's keywords |
 
-The system supports 25 job categories including:
-- Data Science
-- HR
-- Advocate
-- Arts
-- Health and fitness
-- Civil Engineer
-- Java Developer
-- And more...
+```bash
+curl -X POST "http://127.0.0.1:8000/predict" \
+  -F "files_data=@your_resume.pdf;type=application/pdf"
 
-## Project Structure
+curl -X POST "http://127.0.0.1:8000/match?keyword=Data%20Science" \
+  -F "files_data=@your_resume.pdf;type=application/pdf"
+```
+
+`keyword` must be one of the categories below, spelled the same way.
+
+<details>
+<summary><b>Supported job categories (25)</b></summary>
+
+Advocate, Arts, Automation Testing, Blockchain, Business Analyst, Civil Engineer, Data Science, Database, DevOps Engineer, DotNet Developer, ETL Developer, Electrical Engineering, HR, Hadoop, Health and fitness, Java Developer, Mechanical Engineer, Network Security Engineer, Operations Manager, PMO, Python Developer, SAP Developer, Sales, Testing, Web Designing
+
+</details>
+
+## Project structure
 
 ```
-project/
+├── main.py                     # FastAPI application
+├── gui.py                      # Streamlit application
 ├── src/
-│   ├── ML/
-│   │   └── __init__.py
-│   │   └── detections.py          # ML model for job prediction
-│   ├── OCR/
-│   │   └── __init__.py
-│   │   └── ocr_detection.py       # OCR processing and section detection
-│   ├── Matching/
-│   │   └── __init__.py
-│   │   └── matching.py            # Keyword matching functionality
-│   └── utils/
-│       ├── utils.py               # Utility functions
-│       └── lists.py               # Keyword dictionaries and class labels
-├── main.py                        # FastAPI application
-├── gui.py                         # GUI application using Streamlit
-├── requirements.txt               # Dependencies
-└── test.ipynb                     # API documentation examples
+│   ├── OCR/ocr_detection.py    # PDF conversion, section detection and OCR
+│   ├── ML/detections.py        # Job category prediction
+│   ├── Matching/matching.py    # Keyword matching
+│   └── utils/                  # Text cleaning, keyword lists and class labels
+├── models/
+│   ├── ML/                     # Classifier, vectorizer and training notebook
+│   └── OD/                     # YOLO11 weights and training notebook
+├── img/                        # Project flow diagram
+└── requirements.txt
 ```
 
-## Dependencies
+## Team
 
-- Python 3.11+
-- FastAPI (for API endpoints)
-- Ultralytics (for object detection)
-- Vision Agent (for OCR)
-- PyMuPDF (for PDF processing)
-- NLTK (for NLP processing)
+- **Sherif Mohamed**: [GitHub](https://github.com/sherif-mohamed8) · [LinkedIn](https://www.linkedin.com/in/sherif-mohamed8)
+- **Osama Abo-Bakr**: [GitHub](https://github.com/Osama-Abo-Bakr) · [LinkedIn](https://www.linkedin.com/in/osama-abo-bakr-293614259)
+- **Ahmed Noshy**: [GitHub](https://github.com/NASO7Y) · [LinkedIn](https://www.linkedin.com/in/nos7y/)
+- **Abdullah Abas**
+- **Youssef Hossam**
 
-## Contributing
+The project was first published at [Osama-Abo-Bakr/ATS--NLP--project](https://github.com/Osama-Abo-Bakr/ATS--NLP--project).
 
-Contributions are welcome! Please fork the repository and create a pull request with your changes.
+## Contact
+
+**Sherif Mohamed**, AI Engineer
+
+[GitHub](https://github.com/sherif-mohamed8) · [LinkedIn](https://www.linkedin.com/in/sherif-mohamed8) · [Portfolio](https://sherif-mohamed8.vercel.app/) · [sherif.mohamed82004@gmail.com](mailto:sherif.mohamed82004@gmail.com)
 
 ## License
 
-This project is licensed under the MIT License.
+MIT, as stated in the original project.
