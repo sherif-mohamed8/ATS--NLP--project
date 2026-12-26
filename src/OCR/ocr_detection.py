@@ -7,7 +7,9 @@ from ultralytics import YOLO
 from typing import List, Dict, Optional
 from vision_agent.tools.tools import florence2_ocr
 
-os.environ["VISION_AGENT_API_KEY"]="dm53ZnI0dW56cmp3dXg1cXk4OWM3Omw1WGhSa0xPZHg1NkMwdGhZRnRYQVJ2TmFpNlFiT3dF"
+if not os.environ.get("VISION_AGENT_API_KEY"):
+    raise RuntimeError("Set the VISION_AGENT_API_KEY environment variable before starting the app.")
+
 YOLO_MODEL = YOLO("./models/OD/yolo11_OD.pt")
 classes = YOLO_MODEL.names
     

@@ -50,6 +50,15 @@ cd ATS--NLP--project
 pip install -r requirements.txt scikit-learn
 ```
 
+Set your own VisionAgent API key before starting the app:
+
+```bash
+export VISION_AGENT_API_KEY="your_key_here"       # Linux and macOS
+$env:VISION_AGENT_API_KEY = "your_key_here"       # Windows PowerShell
+```
+
+The section detection notebook also needs `ROBOFLOW_API_KEY` to download its dataset.
+
 **Streamlit app** at `http://localhost:8501`:
 
 ```bash
